@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Happy Birthday Munki</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gold: #FFD700;
+            --orange: #FFA500;
+            --purple: #a855f7;
+            --glass: rgba(255, 255, 255, 0.08);
+            --border: rgba(255, 255, 255, 0.15);
+        }
+
+        *  * { touch-action: none; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+        
+                body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: 'Inter', sans-serif; 
+            /* Background configuration */
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), 
+                url('image4.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            color: white; 
+            overflow: hidden;
+        }
+
+        #spotlight {
+            position: fixed; inset: 0; pointer-events: none;
+            /* Reduced opacity from 0.92 to 0.7 for a smoother look */
+            background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent 10%, rgba(0,0,0,0.7) 80%);
+            z-index: 5; transition: background 0.1s ease;
+        }
+
+
+        /* --- Background Pellets --- */
+        #pellets { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+        .pellet { position: absolute; font-size: 14px; opacity: 0.3; animation: fall linear infinite; }
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.4; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* --- Stage Management --- */
+             .stage {
+            position: absolute; inset: 0;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 20px; text-align: center; z-index: 10;
+            /* Added glass effect */
+            background: rgba(0, 0, 0, 0.3); 
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .stage.active { display: flex; animation: fadeIn 0.6s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        /* --- Entrance UI --- */
+        .pulse-trigger {
+            width: 130px; height: 130px; border-radius: 50%; border: 2px solid var(--gold);
+            display: flex; align-items: center; justify-content: center; font-size: 3.5rem;
+            box-shadow: 0 0 40px rgba(255, 215, 0, 0.2); position: relative; cursor: pointer;
+        }
+        .pulse-trigger::after { content: ''; position: absolute; inset: -10px; border-radius: 50%; border: 1px solid var(--gold); animation: ripple 2s infinite; }
+        @keyframes ripple { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+
+        /* --- Photo Frames (Editorial Crop) --- */
+        .photo-container { display: flex; gap: 10px; margin: 15px 0; }
+        .photo-frame {
+            width: 105px; height: 130px; background: #1a1a1a; 
+            border: 2px solid var(--border); border-radius: 10px;
+            background-size: cover; background-position: center;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+        .photo-frame:nth-child(1) { transform: rotate(-5deg); } /* image2.jpg */
+        .photo-frame:nth-child(2) { transform: translateY(-5px); border-color: var(--gold); } /* image1.jpg */
+        .photo-frame:nth-child(3) { transform: rotate(5deg); } /* image3.jpg */
+.bday-msg {
+            font-family: 'Playfair Display', serif; font-style: italic;
+            color: var(--gold); font-size: 1rem; margin-top: 10px;
+            max-width: 280px; line-height: 1.4;
+        }
+
+        /* --- Scratch Grid --- */
+        #grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 360px; margin-top: 15px; }
+        .card { position: relative; aspect-ratio: 1/1; border-radius: 15px; background: #111; border: 1px solid var(--border); overflow: hidden; }
+        .card-content { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 10px; font-weight: 900; color: var(--gold); font-size: 0.9rem; text-align: center; }
+        canvas { position: absolute; inset: 0; z-index: 2; touch-action: none; }
+        .card.selected { border-color: var(--gold); box-shadow: 0 0 30px rgba(255,215,0,0.3); transform: scale(1.05); z-index: 5; }
+        .card.faded { opacity: 0.1; filter: grayscale(1); }
+
+        /* --- AI Oracle UI --- */
+        .ai-card {
+            background: var(--glass); border: 1px solid var(--border); border-radius: 20px;
+            padding: 20px; width: 100%; max-width: 340px; backdrop-filter: blur(10px);
+            margin-bottom: 15px; font-style: italic; font-size: 0.95rem; color: #e9d5ff; min-height: 80px;
+        }
+        .input-box {
+            width: 100%; max-width: 340px; background: rgba(255,255,255,0.1);
+            border: 1px solid var(--border); border-radius: 30px; padding: 12px 20px;
+            color: white; outline: none; margin-bottom: 10px; text-align: center;
+        }
+
+        /* --- Final Destiny Card --- */
+                              #destiny-card {
+            width: 100%; 
+            max-width: 340px; 
+            position: relative;
+            border: 2px solid var(--gold); 
+            border-radius: 25px; 
+            padding: 25px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            overflow: hidden;
+            
+            /* --- Background Logic --- */
+            background: 
+                linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), 
+                url('image4.jpg');
+            background-size: cover;
+            background-position: center;
+            
+            /* --- Glass Effect (Ensures text visibility) --- */
+            backdrop-filter: blur(12px) brightness(0.8);
+            -webkit-backdrop-filter: blur(12px) brightness(0.8);
+        }
+        .card-photo { 
+            width: 90px; height: 90px; border-radius: 50%; border: 3px solid var(--gold); 
+            margin: 0 auto 10px; 
+            background-image: url('image1.jpg'); /* Local profile image */
+            background-size: cover; background-position: center;
+        }
+
+        /* --- Buttons --- */
+        .btn { width: 100%; padding: 16px; border-radius: 50px; border: none; font-weight: 800; text-transform: uppercase; cursor: pointer; transition: 0.2s; }
+        .btn-gold { background: linear-gradient(to right, var(--gold), var(--orange)); color: black; }
+        .btn-purple { background: linear-gradient(to right, #6366f1, var(--purple)); color: white; }
+        .loading { display: inline-block; width: 14px; height: 14px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .glow-text { background: linear-gradient(to bottom, #fff, var(--gold)); -webkit-background-clip: text; color: transparent; }
+    </style>
+</head>
+<body>
+
+    <div id="spotlight"></div>
+    <div id="pellets"></div>
+
+    <div id="stage-entrance" class="stage active">
+        <div class="pulse-trigger" id="pulseBtn">🌻</div>
+        <p style="margin-top: 30px; letter-spacing: 4px; color: var(--gold); font-weight: 700; font-size: 0.8rem;">HOLD TO REVEAL</p>
+    </div>
+
+    <div id="stage-intro" class="stage">
+        <h2 class="glow-text" style="margin: 0; font-size: 0.9rem; letter-spacing: 3px;">23 FEBRUARY</h2>
+         <div class="photo-container">
+            <div class="photo-frame" style="background-image: url('image2.jpg')"></div>
+            <div class="photo-frame" style="background-image: url('image1.jpg')"></div>
+            <div class="photo-frame" style="background-image: url('image3.jpg')"></div>
+</div>
+   <div class="bday-msg">
+            "To the girl who carries the warmth of a thousand suns in her smile... Happy Birthday."
+        </div>
+        <h1 class="glow-text" style="font-size: 3rem; margin: 10px 0;">MUNKI</h1>
+               <button class="btn btn-gold" style="max-width: 280px; margin-top: 20px;" onclick="goToStage('stage-gift')">GET GIFT</button>
+    </div>
+
+    <div id="stage-gift" class="stage">
+        <p style="color: var(--gold); font-weight: 700; margin-bottom: 20px;">CHOOSE A CARD & SCRATCH IT</p>
+        <div id="grid"></div>
+    </div>
+
+    <div id="stage-oracle" class="stage">
+        <h2 class="glow-text">THE LIVE ORACLE</h2>
+        <div id="oracle-msg" class="ai-card">The sunflowers whisper your name... what do you wish to know?</div>
+        <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+            <input type="text" id="userQuestion" class="input-box" placeholder="What does 26 hold for me?">
+            <button id="ask-btn" class="btn btn-purple" style="max-width: 280px;" onclick="askOracle()">CONSULT</button>
+            <button id="final-reveal-btn" class="btn btn-gold" style="margin-top: 15px; display:none; max-width: 280px;" onclick="generateFinalCard()">NEXT</button>
+        </div>
+    </div>
+
+    <div id="stage-final" class="stage">
+        <div id="destiny-card">
+            <div class="card-photo"></div>
+            <div style="font-size: 0.6rem; letter-spacing: 2px; color: #fff;">DESTINY CARD № 2026</div>
+            <h2 style="margin: 5px 0; color: #fff; letter-spacing: 1px;">MUNKI</h2>
+            <div style="font-weight: 900; color: var(--gold); font-size: 1.8rem; margin-bottom: 10px;">AGE 26</div>
+            <div id="final-quote" style="font-family: 'Playfair Display', serif; color: var(--gold); font-size: 0.95rem; line-height: 1.4; border-top: 1px solid #222; padding-top: 15px;"></div>
+            <div style="margin-top: 15px; font-size: 0.75rem; color: #aaa; text-align: left;">
+                WIN: <span id="final-gift" style="color: var(--gold); font-weight: 700;">-</span><br>
+                FUTURE: <span id="final-fortune" style="color: #fff;">-</span>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px; width: 100%; max-width: 340px; margin-top: 20px;">
+            <button class="btn btn-purple" style="flex: 1;" onclick="downloadCard(event)">SAVE 📸</button>
+            <button class="btn btn-gold" style="flex: 1;" onclick="shareExperience()">SHARE 📤</button>
+        </div>
+    </div>
+
+    <audio id="bgMusic" loop src="music.mp3"></audio>
+
+    <script>
+        // --- 1. CONFIGURATION ---
+        const apiKey = "AIzaSyAV10x527GcxskMSO6zZqRTW_eTzAYQGOw"; 
+        const gifts = ["Private Sunflower Garden 🌻", "Luxury Spa Escape 🧖‍♀️", "Mystery Gold Gift 🎁", "Gourmet Sunset Dinner 🍝"];
+        const backupFortunes = [
+            "A year of golden opportunities and sunflower-bright smiles awaits.",
+            "Chapter 26 will be written in sunbeams. Every path leads to warmth.",
+            "Like the sunflower, you have the gift of turning toward the light.",
+            "The stars agree: your 26th year will be your most radiant masterpiece.",
+            "Adventure is calling, and your spirit is already glowing in response."
+        ];
+
+        let wonGift = "";
+        let lastOracleAnswer = "";
+        let userQuestionText = "";
+
+        // --- 2. VISUALS & SPOTLIGHT ---
+        window.addEventListener('pointermove', (e) => {
+            document.documentElement.style.setProperty('--x', e.clientX + 'px');
+            document.documentElement.style.setProperty('--y', e.clientY + 'px');
+        });
+
+        const container = document.getElementById('pellets');
+        for(let i=0; i<15; i++) {
+            const p = document.createElement('div');
+            p.className = 'pellet';
+            p.innerText = i % 2 === 0 ? '🌻' : '✨';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.animationDuration = (8 + Math.random() * 8) + 's';
+            container.appendChild(p);
+        }
+
+        // --- 3. NAVIGATION & HAPTICS ---
+        function goToStage(id) {
+            const active = document.querySelector('.stage.active');
+            active.style.animation = 'fadeOut 0.4s ease forwards';
+            setTimeout(() => {
+                active.classList.remove('active');
+                const next = document.getElementById(id);
+                next.classList.add('active');
+                if(id === 'stage-gift') initGrid();
+            }, 400);
+        }
+
+        let holdTimer;
+        const pulseBtn = document.getElementById('pulseBtn');
+        pulseBtn.onpointerdown = (e) => {
+            e.preventDefault();
+            pulseBtn.style.transform = 'scale(0.9)';
+            holdTimer = setTimeout(() => {
+                if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+                const bgMusic = document.getElementById('bgMusic');
+                bgMusic.volume = 0.3;
+                bgMusic.play().catch(err => console.log("Music blocked by browser"));
+                goToStage('stage-intro');
+            }, 1000);
+        };
+        pulseBtn.onpointerup = () => { clearTimeout(holdTimer); pulseBtn.style.transform = 'scale(1)'; };
+
+        // --- 4. SCRATCH GAME ---
+        function initGrid() {
+            const grid = document.getElementById('grid');
+            grid.innerHTML = "";
+            gifts.forEach((g, i) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `<div class="card-content">${g}</div><canvas id="cvs-${i}"></canvas>`;
+                card.onclick = () => {
+                    if (document.querySelector('.selected')) return;
+                    wonGift = g;
+                    document.querySelectorAll('.card').forEach(c => c.className = (c === card) ? 'card selected' : 'card faded');
+                    setupScratch(document.getElementById(`cvs-${i}`));
+                };
+                grid.appendChild(card);
+                const cvs = document.getElementById(`cvs-${i}`);
+                const ctx = cvs.getContext('2d');
+                const r = cvs.parentElement.getBoundingClientRect();
+                cvs.width = r.width; cvs.height = r.height;
+                ctx.fillStyle = '#444'; ctx.fillRect(0,0,r.width,r.height);
+                ctx.fillStyle = '#FFD700'; ctx.font = "bold 16px Inter"; ctx.textAlign = "center";
+                ctx.fillText("SCRATCH", r.width/2, r.height/2);
+            });
+        }
+
+        function setupScratch(cvs) {
+            const ctx = cvs.getContext('2d');
+            let drawing = false;
+            const scratch = (e) => {
+                if(!drawing) return;
+                const r = cvs.getBoundingClientRect();
+                const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+                const y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath(); ctx.arc(x,y,25,0,Math.PI*2); ctx.fill();
+                if (navigator.vibrate) navigator.vibrate(10);
+                
+                const data = ctx.getImageData(0,0,cvs.width,cvs.height).data;
+                let count = 0;
+                for(let i=3; i<data.length; i+=32) if(data[i]===0) count++;
+                if(count > (data.length/32) * 0.6) {
+                    cvs.style.opacity = '0';
+                    confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#FFD700', '#FFA500'] });
+                    setTimeout(() => goToStage('stage-oracle'), 1800);
+                }
+            };
+            cvs.onpointerdown = () => drawing = true;
+            window.onpointerup = () => drawing = false;
+            cvs.onpointermove = scratch;
+        }
+
+        // --- 5. HYBRID AI ENGINE ---
+        async function fetchAI(promptText) {
+            if (!apiKey || apiKey.includes("YOUR_API")) return null;
+            try {
+                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+                });
+                const data = await res.json();
+                return data.candidates[0].content.parts[0].text;
+            } catch (e) { return null; }
+        }
+
+        async function askOracle() {
+            const q = document.getElementById('userQuestion').value;
+            if(!q) return;
+            userQuestionText = q;
+            const btn = document.getElementById('ask-btn');
+            btn.innerHTML = `<span class="loading"></span>`;
+            
+            const aiResponse = await fetchAI(`You are a mystical sunflower oracle for Munki's 26th birthday. She asks: "${q}". Answer poetically, under 20 words.`);
+            lastOracleAnswer = aiResponse || backupFortunes[Math.floor(Math.random() * backupFortunes.length)];
+            
+            document.getElementById('oracle-msg').innerText = `"${lastOracleAnswer}"`;
+            btn.innerHTML = `CONSULTED`;
+            btn.disabled = true;
+            document.getElementById('final-reveal-btn').style.display = 'block';
+        }
+
+        async function generateFinalCard() {
+            goToStage('stage-final');
+            document.getElementById('final-gift').innerText = wonGift;
+            document.getElementById('final-fortune').innerText = lastOracleAnswer.substring(0, 45) + "...";
+            
+            const aiQuote = await fetchAI(`Write a 10-word soulful birthday quote for Munki (26) who won a ${wonGift}. Theme: Sunflowers.`);
+            document.getElementById('final-quote').innerText = `"${aiQuote || "May your 26th year bloom with brilliant light."}"`;
+        }
+
+        // --- 6. SAVE & SHARE ---
+        async function downloadCard(e) {
+            const btn = e.currentTarget;
+            btn.innerHTML = `<span class="loading"></span>`;
+            const card = document.getElementById('destiny-card');
+            try {
+                const canvas = await html2canvas(card, { backgroundColor: '#000', scale: 3 });
+                const link = document.createElement('a');
+                link.download = `Munki_26_Destiny_Card.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            } catch (err) { alert("Please take a screenshot to save!"); }
+            btn.innerText = "SAVE 📸";
+        }
+
+        function shareExperience() {
+            const text = `🌻 My 26th Birthday Destiny Card: I won ${wonGift}! See it here:`;
+            if (navigator.share) navigator.share({ title: 'Munki Birthday', text, url: window.location.href });
+            else { navigator.clipboard.writeText(text); alert("Link copied!"); }
+        }
+    </script>
+</body>
+</html>
