@@ -18,6 +18,7 @@
         }
 
         *  * { touch-action: none; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+        
                 body, html { 
             margin: 0; padding: 0; width: 100%; height: 100%;
             font-family: 'Inter', sans-serif; 
@@ -61,91 +62,6 @@
         opacity: 0; 
     }
 }
-  /* --- Floating Heart Emoji (No Background) --- */
-#love-bubble {
-    position: fixed;
-    font-size: 40px;
-    cursor: pointer;
-    z-index: 100;
-    display: none; 
-    user-select: none;
-    animation: floatRandom 20s linear infinite;
-    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6));
-    transition: transform 0.2s;
-}
-
-#love-bubble:active { transform: scale(0.8); }
-
-/* --- Dynamic Conversation Bubble --- */
-#love-message-popup {
-    position: fixed;
-    width: 200px;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 15px;
-    padding: 12px;
-    color: #333;
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-align: center;
-    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-    display: none;
-    z-index: 101;
-    pointer-events: none; /* Allows clicking through if it overlaps */
-}
-/* Existing float animation */
-#love-bubble {
-    position: fixed;
-    font-size: 40px;
-    cursor: pointer;
-    z-index: 100;
-    display: none; 
-    user-select: none;
-    animation: floatRandom 20s linear infinite;
-    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6));
-    transition: transform 0.2s;
-}
-
-/* New class to pause the movement */
-#love-bubble.paused {
-    animation-play-state: paused !important;
-}
-
-/* Chat bubble styling */
-#love-message-popup {
-    position: fixed;
-    width: 200px;
-    background: rgba(255, 255, 255, 0.95);
-    border-radius: 15px;
-    padding: 12px;
-    color: #333;
-    font-size: 0.85rem;
-    font-weight: 700;
-    text-align: center;
-    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
-    display: none;
-    z-index: 101;
-    pointer-events: none;
-}
-
-/* The little "tail" of the speech bubble */
-#love-message-popup::after {
-    content: '';
-    position: absolute;
-    bottom: -8px;
-    left: 20px;
-    border-width: 8px 8px 0;
-    border-style: solid;
-    border-color: rgba(255, 255, 255, 0.95) transparent transparent;
-}
-
-@keyframes floatRandom {
-    0%   { top: 70%; left: 10%; }
-    25%  { top: 20%; left: 70%; }
-    50%  { top: 40%; left: 40%; }
-    75%  { top: 10%; left: 10%; }
-    100% { top: 70%; left: 10%; }
-}
-
         /* --- Stage Management --- */
              .stage {
             position: absolute; inset: 0;
@@ -388,7 +304,7 @@
     <script>
         // --- 1. CONFIGURATION ---
         const apiKey = "AIzaSyAV10x527GcxskMSO6zZqRTW_eTzAYQGOw"; 
-        const gifts = ["Private Sunflower Garden 🌻", "Luxury Spa Escape 🧖‍♀️", "Mystery Gold Gift 🎁", "Gourmet Sunset Dinner 🍝"];
+        const gifts = ["Nothing  🌻", "Better luck next time", "Bad Luck", "as your said NOTHING "];
         const backupFortunes = [
             "A year of golden opportunities and sunflower-bright smiles awaits.",
             "Chapter 26 will be written in sunbeams. Every path leads to warmth.",
@@ -400,34 +316,6 @@
         let wonGift = "";
         let lastOracleAnswer = "";
         let userQuestionText = "";
-        let currentMsgIndex = 0;
-
-const loveMessages = {
-    'stage-intro': [
-        "Reason you're special: You're the only person I know who can't see over the steering wheel. ",
-        "Happy Birthday to my favorite 5-foot-tall legend! ",
-        "You're proof that the best friends come in pocket-sized editions.",
-        "A true friend: Someone who'll reach the low shelves for you (since you can't reach the high ones)."
-    ],
-    'stage-gift': [
-        "Good thing about you: You're very easy to carry if we ever need to run from a bear. ",
-        "You're the GOAT of friends. A very tiny GOAT. ",
-        "You've got a big heart for someone who is basically 2.5 sunflowers tall.",
-        "I hope your birthday cake is at least as tall as you are!"
-    ],
-    'stage-oracle': [
-        "The Oracle predicts: You will finally grow... in wisdom. (But physically, you're done). ",
-        "Your future is bright, mostly because you're closer to the ground-lights.",
-        "2026: The year you finally win a fight with a toddler (maybe).",
-        "You're a top-tier friend, literally the best in your height class!"
-    ],
-    'stage-final': [
-        "26 years of being awesome. 5 years of growing, 21 years of staying 5ft. ",
-        "Keep being the amazing, short-tempered (kidding!), tiny human you are.",
-        "Best friends forever. (Mainly because I like having someone I can use as an armrest).",
-        "Cheers to 26! Stay small, dream big! "
-    ]
-};
 
         // --- 2. VISUALS & SPOTLIGHT ---
         window.addEventListener('pointermove', (e) => {
@@ -448,58 +336,15 @@ p.style.opacity = 0.6 + Math.random() * 0.4;            container.appendChild(p)
 
         // --- 3. NAVIGATION & HAPTICS ---
         function goToStage(id) {
-    const active = document.querySelector('.stage.active');
-    active.style.animation = 'fadeOut 0.4s ease forwards';
-    
-    // Show the love heart after the first entrance
-    if(id === 'stage-intro') {
-        document.getElementById('love-bubble').style.display = 'flex';
-    }
-
-    setTimeout(() => {
-        active.classList.remove('active');
-        const next = document.getElementById(id);
-        next.classList.add('active');
-        if(id === 'stage-gift') initGrid();
-        // Reset message index for new stage variety
-        currentMsgIndex = 0; 
-    }, 400);
-}
-
-function showLoveMessage(event) {
-    const activeStage = document.querySelector('.stage.active').id;
-    const popup = document.getElementById('love-message-popup');
-    const bubble = document.getElementById('love-bubble');
-    
-    // 1. Stop the floating animation
-    bubble.classList.add('paused');
-    
-    // 2. Position the popup near the frozen emoji
-    const rect = bubble.getBoundingClientRect();
-    popup.style.left = `${rect.left}px`;
-    popup.style.top = `${rect.top - 70}px`; 
-
-    // 3. Set the message based on the stage
-    const msgs = loveMessages[activeStage] || loveMessages['stage-intro'];
-    popup.innerText = msgs[currentMsgIndex % msgs.length];
-    currentMsgIndex++;
-
-    popup.style.display = 'block';
-    
-    // 4. Confetti burst at the emoji's location
-    confetti({
-        particleCount: 15,
-        spread: 40,
-        origin: { x: rect.left / window.innerWidth, y: rect.top / window.innerHeight },
-        colors: ['#FFD700', '#FFFFFF']
-    });
-
-    // 5. Hide message and RESUME floating after 3 seconds
-    setTimeout(() => {
-        popup.style.display = 'none';
-        bubble.classList.remove('paused');
-    }, 3000);
-}
+            const active = document.querySelector('.stage.active');
+            active.style.animation = 'fadeOut 0.4s ease forwards';
+            setTimeout(() => {
+                active.classList.remove('active');
+                const next = document.getElementById(id);
+                next.classList.add('active');
+                if(id === 'stage-gift') initGrid();
+            }, 400);
+        }
 
         let holdTimer;
         const pulseBtn = document.getElementById('pulseBtn');
@@ -677,9 +522,5 @@ async function fetchAI(promptText) {
             else { navigator.clipboard.writeText(text); alert("Link copied!"); }
         }
     </script>
-
-<div id="love-bubble" onclick="showLoveMessage(event)">❤️</div>
-<div id="love-message-popup"></div>
-
 </body>
 </html>
